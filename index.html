@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algorithms Canova</title>
+<meta name="claude:search" content="A black and white generative sculpture: type a few words and press enter; the words turn into binary, the binary flies into place, and a sorting algorithm chosen by the data itself grows them into a white 3D form. Afterwards it explains how the binary and the algorithm shaped the form. Data sculpture, algorithm art, creative coding.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* VOICE: silent, exact. Nothing on screen that isn't the work.
+   IDEA: a darkened studio where words are cast into white plaster
+   PICTURE: your words, then their binary, then the form, full screen
+   COLOUR and TYPE: black and white only; Instrument Sans for words, JetBrains Mono for bits
+   LAYOUT: one bar at the bottom centre; words float above; the form fills the screen */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#8a8a8a;--line:#333}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:1px solid #fff;outline-offset:3px}
+.gone{opacity:0!important;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+#mark{position:fixed;top:20px;left:24px;font-size:14px;color:var(--mute);z-index:3}
+</style>
+<div id="stage" aria-label="The sculpture"></div>
+<div id="mark">Algorithms Canova</div>
+
+<style>
+#bar{position:fixed;left:50%;bottom:clamp(32px,9vh,96px);transform:translateX(-50%);width:min(560px,calc(100% - 40px));z-index:3;transition:opacity .5s}
+#bar{font:clamp(18px,2.4vw,24px)/1.3 "Courier Prime",ui-monospace,monospace}
+#bar input{width:100%;background:none;border:0;border-bottom:1px solid #fff;padding:12px 0;font:inherit;outline:0;caret-color:transparent;letter-spacing:0}
+#bar input::placeholder{color:#4a4a4a}
+#caret{position:absolute;top:12px;left:0;width:1ch;height:1.3em;background:#fff;mix-blend-mode:difference;pointer-events:none;animation:blink 1.06s steps(1) infinite}
+#caret.typing{animation:none}
+@keyframes blink{50%{opacity:0}}
+</style>
+<form id="bar" autocomplete="off"><input id="in" maxlength="60" placeholder="type a few words, press enter" aria-label="Your words" spellcheck="false"><span id="caret" aria-hidden="true"></span></form>
+
+<style>
+#words{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:28px 44px;padding:0 24px;z-index:2;transition:top 1.2s cubic-bezier(.6,0,.2,1),transform 1.2s cubic-bezier(.6,0,.2,1)}
+#words.settled{top:64px;transform:none}
+.word{display:flex;gap:10px}
+.lt{display:grid;justify-items:center;gap:6px}
+.lt b{font:400 clamp(28px,5vw,56px)/1 "Courier Prime",ui-monospace,monospace;transition:font-size 1.2s}
+#words.settled .lt b{font-size:clamp(18px,2.2vw,24px)}
+.bits{font:clamp(9px,1vw,12px)/1 "JetBrains Mono",monospace;letter-spacing:.06em;color:#fff;height:1em;white-space:nowrap}
+#words.settled .bits{display:none}#words.settled .word{gap:2px}#words.settled{gap:8px 18px}
+.fly{position:fixed;z-index:2;font:12px/1 "JetBrains Mono",monospace;letter-spacing:.06em;white-space:nowrap;pointer-events:none;
+  transition:transform 1.3s cubic-bezier(.55,0,.25,1),opacity .5s 1.1s}
+</style>
+<div id="words" aria-live="polite"></div>
+
+<style>
+#end{position:fixed;left:0;right:0;bottom:28px;text-align:center;z-index:3;transition:opacity .6s;padding:0 20px}
+#end .name{font:700 22px "Courier Prime",ui-monospace,monospace}
+#end .why{color:var(--mute);font-size:14px;margin:2px 0 12px}
+#end nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
+#end button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:10px 2px;text-decoration:underline;text-underline-offset:4px}
+#end button:hover{color:#fff}
+#cap{position:fixed;left:0;right:0;bottom:28px;text-align:center;font:12px "JetBrains Mono",monospace;color:var(--mute);z-index:2;transition:opacity .4s}
+</style>
+<div id="cap" class="gone"></div>
+<div id="end" class="gone">
+  <div class="name" id="ename"></div>
+  <div class="why" id="ewhy"></div>
+  <nav><button id="bhow">how it was made</button><button id="bstl">save for 3D print</button><button id="bcopy">copy for Blender</button><button id="bnew">new words</button></nav>
+</div>
+
+<style>
+#how{position:fixed;top:0;right:0;bottom:0;width:min(340px,100%);background:#000;border-left:1px solid var(--line);z-index:4;padding:56px 32px 40px;overflow-y:auto;transform:translateX(100%);transition:transform .5s}
+#how.open{transform:none}
+#how h2{font-weight:400;font-size:24px;margin:0 0 20px}
+#how h3{font-weight:500;font-size:14px;color:var(--mute);margin:28px 0 8px}
+#how p{margin:6px 0;font-size:15px}
+#how code{font:13px "JetBrains Mono",monospace}
+#how .r{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #1c1c1c;font:14px "JetBrains Mono",monospace}#how .r span:first-child{color:var(--mute)}#how b{font-weight:400;color:#fff}
+#how dt{color:var(--mute)}#how dd{margin:0}
+#how .x{position:absolute;top:14px;right:16px;border:0;background:none;color:#fff;font-size:26px;width:44px;height:44px;cursor:pointer}
+#how a{color:#fff}
+#msg{color:var(--mute);font-size:13px;margin-top:20px;min-height:20px}
+</style>
+<aside id="how" aria-label="How it was made">
+  <button class="x" id="hx" aria-label="Close">×</button>
+  <h2>how it was made</h2>
+  <div id="hbody"></div>
+  <p id="msg" aria-live="polite"></p>
+</aside>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAMES={bubble:'Bubble sort',insertion:'Insertion sort',quick:'Quicksort',merge:'Merge sort',heap:'Heapsort',radix:'Binary radix sort'};
+const NIST={bubble:'bubblesort',insertion:'insertionSort',quick:'quicksort',merge:'mergesort',heap:'heapSort',radix:'radixsort'};
+const DOES={bubble:'walks the line again and again, swapping neighbours that are out of order',
+  insertion:'takes one letter at a time and slides it left until it fits, like cards in a hand',
+  quick:'picks a pivot letter and throws smaller ones to one side, bigger to the other, then repeats',
+  merge:'splits the letters into halves until each is alone, then weaves them back together in order',
+  heap:'arranges the letters into a tree where each parent beats its children, then keeps taking the top',
+  radix:'never compares two letters: it reads one bit of every letter at a time, rightmost first, and puts the 0s before the 1s'};
+
+/* ---------- algorithms: identical to python/trace_algorithms.py ---------- */
+function rec(vals){const a=[...vals],F=[{op:'start',i:null,j:null,state:[...a]}];
+  return{a,F,log(op,i,j=null){F.push({op,i,j,state:[...a]})},less(i,j){this.log('compare',i,j);return a[i]<a[j]},
+    swap(i,j){[a[i],a[j]]=[a[j],a[i]];this.log('swap',i,j)},write(i,v,s=null){a[i]=v;this.log('write',i,s)}}}
+const RUN={
+ bubble(r){const n=r.a.length;for(let e=n-1;e>0;e--){let s=false;for(let i=0;i<e;i++)if(r.less(i+1,i)){r.swap(i,i+1);s=true}if(!s)break}},
+ insertion(r){for(let i=1;i<r.a.length;i++){let j=i;while(j>0&&r.less(j,j-1)){r.swap(j,j-1);j--}}},
+ quick(r){const q=(lo,hi)=>{if(lo>=hi)return;let p=lo;for(let i=lo;i<hi;i++)if(r.less(i,hi)){if(i!==p)r.swap(i,p);p++}if(p!==hi)r.swap(p,hi);q(lo,p-1);q(p+1,hi)};q(0,r.a.length-1)},
+ merge(r){const m=(lo,hi)=>{if(hi-lo<2)return;const mid=(lo+hi)>>1;m(lo,mid);m(mid,hi);const L=r.a.slice(lo,mid),R=r.a.slice(mid,hi);let i=0,j=0,k=lo;
+   while(i<L.length&&j<R.length){r.log('compare',lo+i,mid+j);if(R[j]<L[i])r.write(k++,R[j],mid+j++);else r.write(k++,L[i],lo+i++)}
+   while(i<L.length)r.write(k++,L[i],lo+i++);while(j<R.length)r.write(k++,R[j],mid+j++)};m(0,r.a.length)},
+ heap(r){const n=r.a.length,sift=(s,e)=>{let root=s;while(2*root+1<=e){let c=2*root+1;if(c+1<=e&&r.less(c,c+1))c++;if(r.less(root,c)){r.swap(root,c);root=c}else return}};
+   for(let s=(n-2)>>1;s>=0;s--)sift(s,n-1);for(let e=n-1;e>0;e--){r.swap(0,e);sift(0,e-1)}},
+ radix(r){const bits=Math.max(...r.a).toString(2).length;for(let b=0;b<bits;b++){const z=[],o=[];
+   r.a.forEach((v,i)=>{r.log('compare',i,null);((v>>b)&1?o:z).push(v)});[...z,...o].forEach((v,k)=>{if(r.a[k]!==v)r.write(k,v)})}}
+};
+function trace(values,labels,key){const r=rec(values);RUN[key](r);const c={compare:0,swap:0,write:0};r.F.forEach(f=>{if(f.op in c)c[f.op]++});
+  return{algorithm:key,name:NAMES[key],input:values,labels,counts:c,frames:r.F}}
+
+/* ---------- the data chooses its algorithm: identical to python/choose.py ---------- */
+function measure(v){const n=v.length,pairs=n*(n-1)/2||1;let ok=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(v[i]<=v[j])ok++;
+  return{length:n,order:ok/pairs,repeats:n?1-new Set(v).size/n:0}}
+function choose(m){const p=x=>Math.round(x*100);
+  if(m.order>=.7)return['insertion',`your letters were already ${p(m.order)}% in alphabetical order`];
+  if(m.order<=.3)return['heap',`your letters were mostly backwards, only ${p(m.order)}% in order`];
+  if(m.repeats>=.3)return['merge',`${p(m.repeats)}% of your letters are repeats`];
+  if(m.length>=20)return['radix',`${m.length} letters is a long input`];
+  if(m.length<=7)return['bubble',`${m.length} letters is a short input`];
+  return['quick','your letters were evenly mixed']}
+const enc=new TextEncoder();
+
+/* ---------- geometry: same grammar as blender/build_sculpture.py ---------- */
+const S={hk:.55,base:.18,vr:1.25,twist:.1,spike:.7,cut:.5,decay:.72};
+const WHITE=new THREE.Color('#f2f2f0'),MARK=new THREE.Color('#2a2a2a');
+function sculpture(t){
+  const F=t.frames,n=t.input.length,lo=Math.min(...t.input),span=(Math.max(...t.input)-lo)||1;
+  const sub=Math.max(2,Math.ceil(120/n)),M=n*sub,L=F.length,H=S.hk*Math.sqrt(L),dz=H/Math.max(L-1,1);
+  const pos=new Float32Array(L*M*3),col=new Float32Array(L*M*3),idx=new Uint32Array((L-1)*M*6);
+  let tw=0,bump=new Array(n).fill(0),pk=new Array(n).fill(0);const c=new THREE.Color();
+  const cr=(p0,p1,p2,p3,u)=>.5*(2*p1+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u);
+  const base=[];
+  F.forEach((f,l)=>{bump=bump.map(b=>b*S.decay);pk=pk.map(p=>p*S.decay);
+    if(f.op==='swap')tw+=S.twist;else if(f.op==='compare'){for(const k of[f.i,f.j])if(k!=null){bump[k]=S.spike;pk[k]=1}}else if(f.op==='write')bump[f.i]=-S.cut;
+    const R=f.state.map((v,k)=>S.base+S.vr*(v-lo)/span+bump[k]);
+    if(l===0)R.forEach((r,k)=>base.push(new THREE.Vector3(r*Math.cos(2*Math.PI*k/n),0,r*Math.sin(2*Math.PI*k/n))));
+    for(let m=0;m<M;m++){const k=Math.floor(m/sub),u=(m%sub)/sub,g=q=>R[(q+n)%n],h=q=>pk[(q+n)%n];
+      const r=Math.max(.05,cr(g(k-1),g(k),g(k+1),g(k+2),u)),p=Math.max(0,Math.min(1,cr(h(k-1),h(k),h(k+1),h(k+2),u)));
+      const a=2*Math.PI*m/M+tw,o=(l*M+m)*3;pos[o]=r*Math.cos(a);pos[o+1]=l*dz;pos[o+2]=r*Math.sin(a);
+      c.copy(WHITE).lerp(MARK,p*.7);col[o]=c.r;col[o+1]=c.g;col[o+2]=c.b}});
+  let q=0;for(let l=0;l<L-1;l++)for(let m=0;m<M;m++){const a=l*M+m,b=l*M+(m+1)%M;idx.set([a,a+M,b,b,a+M,b+M],q);q+=6}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.setDrawRange(0,0);
+  const mesh=new THREE.Mesh(g,mat);
+  const cg=new THREE.BufferGeometry(),cp=new Float32Array((M+1)*3),ci=[];for(let m=0;m<M;m++)ci.push(M,(m+1)%M,m);
+  cg.setAttribute('position',new THREE.BufferAttribute(cp,3));cg.setIndex(ci);const cap=new THREE.Mesh(cg,capMat);cap.visible=false;
+  const grp=new THREE.Group();grp.add(mesh,cap);
+  grp.userData={t,L,M,H,dz,base,shown:0,geo:g,show(k){k=Math.max(1,Math.min(L,Math.floor(k)));this.shown=k;g.setDrawRange(0,(k-1)*M*6);cap.visible=k>1;
+    const o=(k-1)*M*3;for(let m=0;m<M;m++){cp[m*3]=pos[o+m*3];cp[m*3+1]=pos[o+m*3+1];cp[m*3+2]=pos[o+m*3+2]}cp[M*3]=0;cp[M*3+1]=(k-1)*dz;cp[M*3+2]=0;
+    cg.attributes.position.needsUpdate=true;cg.computeVertexNormals();cg.computeBoundingSphere()}};
+  return grp}
+
+/* ---------- scene: black studio, one white form, no plinth ---------- */
+const stage=$('stage'),R3=new THREE.WebGLRenderer({antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));
+R3.toneMapping=THREE.ACESFilmicToneMapping;stage.appendChild(R3.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#000');
+scene.environment=new THREE.PMREMGenerator(R3).fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(30,1,.1,200),ctl=new OrbitControls(cam,R3.domElement);ctl.enableDamping=true;ctl.enablePan=false;ctl.autoRotateSpeed=.5;
+const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.18});
+const capMat=new THREE.MeshStandardMaterial({color:WHITE,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.18});
+const key=new THREE.DirectionalLight('#fff',4.2);key.position.set(-8,6,3);scene.add(key);
+const rim=new THREE.DirectionalLight('#fff',3.2);rim.position.set(7,4,-5);scene.add(rim);scene.add(new THREE.AmbientLight('#fff',.03));
+let piece=null;
+function frame(H){const h=Math.max(H,2.4)+.6,vf=THREE.MathUtils.degToRad(cam.fov)/2,hf=Math.atan(Math.tan(vf)*cam.aspect),
+  d=Math.max(h*.72/Math.tan(vf),3.4/Math.tan(hf),7);ctl.target.set(0,h*.46,0);cam.position.set(0,h*.62,d)}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();frame(piece?piece.userData.H:3)}
+const ro=new ResizeObserver(resize);ro.observe(stage);
+
+/* ---------- the flow: words -> binary -> sculpture ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let run=0,cur=null,growing=false,acc=0,info=null;
+$('bar').addEventListener('submit',e=>{e.preventDefault();const v=$('in').value.trim();if(v)make(v.split(/\s+/))});
+let tt=0;function moveCaret(typing){const i=$('in'),pos=i.selectionStart??i.value.length,cw=parseFloat(getComputedStyle(i).fontSize)*.6;
+  $('caret').style.left=Math.min(i.clientWidth-cw,pos*cw-i.scrollLeft)+'px';
+  if(typing){$('caret').classList.add('typing');clearTimeout(tt);tt=setTimeout(()=>$('caret').classList.remove('typing'),500)}}
+['input','keydown','keyup','click','select','focus'].forEach(ev=>$('in').addEventListener(ev,()=>requestAnimationFrame(()=>moveCaret(ev==='input'||ev==='keydown'))));
+$('in').addEventListener('blur',()=>$('caret').style.opacity='0');$('in').addEventListener('focus',()=>$('caret').style.opacity='');
+
+async function make(words){
+  const my=++run;words=words.map(w=>w.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu,'')).filter(Boolean).slice(0,8);if(!words.length)return;
+  let count=0;words=words.map(w=>{const s=w.slice(0,Math.max(0,40-count));count+=s.length;return s}).filter(Boolean);
+  $('bar').classList.add('gone');$('in').blur();$('end').classList.add('gone');$('cap').classList.add('gone');$('how').classList.remove('open');
+  if(piece){scene.remove(piece);piece.traverse(o=>o.geometry&&o.geometry.dispose());piece=null}
+  const W=$('words');W.classList.remove('settled');
+  W.innerHTML=words.map(w=>`<div class="word">${[...w].map(ch=>`<span class="lt"><b>${esc(ch)}</b><span class="bits"></span></span>`).join('')}</div>`).join('');
+  const letters=words.flatMap(w=>[...w]),bitEls=[...W.querySelectorAll('.bits')];
+  const values=letters.map(ch=>enc.encode(ch)[0]),bitStr=values.map(v=>v.toString(2).padStart(8,'0'));
+  await sleep(700);if(my!==run)return;
+  // 1. each letter becomes its eight switches
+  const per=Math.max(25,Math.min(90,1400/letters.length));
+  for(let i=0;i<letters.length;i++){if(my!==run)return;
+    for(let s=0;s<3;s++){bitEls[i].textContent=[...Array(8)].map(()=>Math.random()<.5?'0':'1').join('');await sleep(per/3)}
+    bitEls[i].textContent=bitStr[i]}
+  await sleep(900);if(my!==run)return;
+  // 2. the data picks its algorithm, the sculpture is prepared (invisible)
+  const m=measure(values),[algo,why]=choose(m);
+  cur=trace(values,letters,algo);cur.words=words;cur.measure=m;cur.why=why;
+  info={words,letters,values,bitStr,m,algo,why};
+  piece=sculpture(cur);scene.add(piece);ctl.autoRotate=false;frame(piece.userData.H);ctl.update();
+  // 3. the binary flies to where each letter sits in the base ring
+  const rect=stage.getBoundingClientRect(),v3=new THREE.Vector3(),flies=[];
+  bitEls.forEach((el,i)=>{const r=el.getBoundingClientRect(),f=document.createElement('span');f.className='fly';f.textContent=bitStr[i];
+    f.style.left=r.left+'px';f.style.top=r.top+'px';document.body.appendChild(f);flies.push(f);el.style.visibility='hidden';
+    v3.copy(piece.userData.base[i]).project(cam);const x=(v3.x+1)/2*rect.width,y=(1-v3.y)/2*rect.height;
+    f.dataset.dx=x-r.left-r.width/2;f.dataset.dy=y-r.top});
+  W.classList.add('settled');
+  await sleep(60);
+  flies.forEach((f,i)=>{f.style.transitionDelay=`${i*25}ms, ${1100+i*25}ms`;f.style.transform=`translate(${f.dataset.dx}px,${f.dataset.dy}px) scale(.45)`;f.style.opacity='0'});
+  await sleep(1300+flies.length*25);flies.forEach(f=>f.remove());if(my!==run)return;
+  // 4. grow
+  piece.userData.show(1);acc=0;growing=true;ctl.autoRotate=true;$('cap').classList.remove('gone');
+}
+function caption(){const u=piece.userData,f=u.t.frames[u.shown-1],L=u.t.labels,lab=i=>esc(L[u.t.input.indexOf(f.state[i])]);
+  $('cap').innerHTML=f.op==='compare'?(f.j==null?`step ${u.shown-1} · reading a bit of ${lab(f.i)}`:`step ${u.shown-1} · comparing ${lab(f.i)} and ${lab(f.j)}`):
+    f.op==='swap'?`step ${u.shown-1} · swapping ${lab(f.i)} and ${lab(f.j)}`:f.op==='write'?`step ${u.shown-1} · moving ${lab(f.i)}`:''}
+function done(){$('cap').classList.add('gone');$('ename').textContent=NAMES[info.algo];$('ewhy').textContent=`chosen because ${info.why} · ${cur.frames.length-1} steps`;
+  $('end').classList.remove('gone');explain()}
+function explain(){const c=cur.counts,i=info,p=x=>Math.round(x*100)+'%',deg=Math.round(c.swap*S.twist*180/Math.PI);
+  const row=(k,v)=>`<div class="r"><span>${k}</span><span>${v}</span></div>`;
+  $('hbody').innerHTML=`
+  <h3>words → numbers</h3>${row(esc(i.letters[0]),`${i.bitStr[0]} = ${i.values[0]}`)}${row('letters',i.letters.length)}
+  <h3>numbers → algorithm</h3>${row('in order',p(i.m.order))}${row('repeats',p(i.m.repeats))}${row('length',i.m.length)}${row('→',`<b>${NAMES[i.algo]}</b>`)}
+  <h3>algorithm → form</h3>${row('steps',`${cur.frames.length-1} → height`)}${row('swaps',`${c.swap} → ${deg}° twist`)}${row(i.algo==='radix'?'bit reads':'compares',`${c.compare} → ridges`)}${c.write?row('moves',`${c.write} → notches`):''}`}
+let last=performance.now();
+function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(growing&&piece){const u=piece.userData;acc+=dt*Math.max(14,u.L/8);const k=Math.min(u.L,1+acc);if(Math.floor(k)!==u.shown){u.show(k);caption()}if(u.shown>=u.L){growing=false;done()}}
+  ctl.update();R3.render(scene,cam);requestAnimationFrame(loop)}
+
+/* ---------- after ---------- */
+function reset(){run++;growing=false;$('end').classList.add('gone');$('cap').classList.add('gone');$('how').classList.remove('open');$('words').innerHTML='';
+  if(piece){scene.remove(piece);piece=null}$('bar').classList.remove('gone');$('in').value='';$('in').focus()}
+$('bnew').onclick=reset;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('how').classList.contains('open'))$('how').classList.remove('open');else if(!$('end').classList.contains('gone'))reset()}});
+$('bhow').onclick=()=>$('how').classList.add('open');$('hx').onclick=()=>$('how').classList.remove('open');
+const say=t=>{$('how').classList.add('open');$('msg').textContent=t};
+$('bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur));say('Copied. Paste it into a new .json file and build it with blender/build_sculpture.py.')}catch(e){say('Copying was blocked by this browser.')}};
+let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+$('bstl').onclick=()=>{if(!piece)return;const u=piece.userData,P=u.geo.attributes.position.array,I=u.geo.index.array,n=(u.L-1)*u.M*2,s=120/(u.H+.01);
+  const dv=new DataView(new ArrayBuffer(84+n*50));dv.setUint32(80,n,true);let o=84;
+  for(let f=0;f<n;f++){o+=12;for(let v=0;v<3;v++){const i=I[f*3+v]*3;dv.setFloat32(o,P[i]*s,true);dv.setFloat32(o+4,-P[i+2]*s,true);dv.setFloat32(o+8,P[i+1]*s,true);o+=12}o+=2}
+  const fn=`canova_${cur.words.join('-')}.stl`,blob=new Blob([dv],{type:'model/stl'}),ok=()=>say('Saved: 120 mm tall. Close the top in your slicer before printing.');
+  if(DL)DL.save({filename:fn,data:blob}).then(ok).catch(()=>say('The download was declined.'));else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();ok()}};
+
+resize();$('in').focus();requestAnimationFrame(loop);
+try{const q=new URLSearchParams(location.search).get('words');if(q)make(q.split(/[ ,]+/))}catch(e){}
+}
+</script>
+</body>
+</html>
