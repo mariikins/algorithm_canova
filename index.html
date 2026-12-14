@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Algorithms Canova</title>
-<meta name="claude:search" content="A black and white generative sculpture: type a few words and press enter; the words turn into binary, the binary flies into place, and a sorting algorithm chosen by the data itself grows them into a white 3D form. Afterwards it explains how the binary and the algorithm shaped the form. Data sculpture, algorithm art, creative coding.">
+<meta name="claude:search" content="A black and white generative sculpture. It opens on a full screen of flickering, glitching binary and a short statement about how machines read words. You type a few words; they become binary, the binary flies into place, the letters visibly sort themselves into alphabetical order, and every step of that sorting algorithm is cast as a white 3D form. Data sculpture, algorithm art, avant-garde creative coding.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Instrument+Sans:wght@400;500&family=JetBrains+Mono:wght@400&display=swap">
 <style>
 /* VOICE: silent, exact. Nothing on screen that isn't the work.
-   IDEA: a darkened studio where words are cast into white plaster
+   IDEA: the machine's view of language, a field of switches, out of which your words are cast into plaster
    PICTURE: your words, then their binary, then the form, full screen
    COLOUR and TYPE: black and white only; Instrument Sans for words, JetBrains Mono for bits
    LAYOUT: one bar at the bottom centre; words float above; the form fills the screen */
@@ -26,13 +26,21 @@ button,input{font:inherit;color:inherit}
 <style>
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%}
-#mark{position:fixed;top:20px;left:24px;font-size:14px;color:var(--mute);z-index:3}
+#mark{position:fixed;top:20px;left:24px;font:13px "JetBrains Mono",monospace;color:var(--mute);z-index:3;transition:opacity .6s}
+#field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#stage{z-index:1}
+#intro{position:fixed;left:50%;top:43%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 40px));z-index:3;transition:opacity .9s ease}
+#intro h1{font:700 15px/1 "JetBrains Mono",monospace;margin:0 0 22px;letter-spacing:.02em}
+#intro p{font:15px/1.7 "Courier Prime",ui-monospace,monospace;margin:0 0 14px;color:#e8e8e8}
+#intro p.after{color:var(--mute);font-size:13px;margin:20px 0 0}
+@media (max-width:600px){#intro{top:40%}#intro p{font-size:14px;line-height:1.6}}
 </style>
+<canvas id="field" aria-hidden="true"></canvas>
 <div id="stage" aria-label="The sculpture"></div>
-<div id="mark">Algorithms Canova</div>
+<div id="mark" class="gone">algorithms canova</div>
 
 <style>
-#bar{position:fixed;left:50%;bottom:clamp(32px,9vh,96px);transform:translateX(-50%);width:min(560px,calc(100% - 40px));z-index:3;transition:opacity .5s}
+#bar{position:fixed;left:50%;bottom:clamp(32px,9vh,96px);transform:translateX(-50%);width:min(560px,calc(100% - 40px));z-index:3;transition:opacity .9s ease}
 #bar{font:clamp(18px,2.4vw,24px)/1.3 "Courier Prime",ui-monospace,monospace}
 #bar input{width:100%;background:none;border:0;border-bottom:1px solid #fff;padding:12px 0;font:inherit;outline:0;caret-color:transparent;letter-spacing:0}
 #bar input::placeholder{color:#4a4a4a}
@@ -40,7 +48,13 @@ button,input{font:inherit;color:inherit}
 #caret.typing{animation:none}
 @keyframes blink{50%{opacity:0}}
 </style>
-<form id="bar" autocomplete="off"><input id="in" maxlength="60" placeholder="type a few words, press enter" aria-label="Your words" spellcheck="false"><span id="caret" aria-hidden="true"></span></form>
+<section id="intro" class="gone">
+  <h1>algorithms canova</h1>
+  <p>a computer cannot read a word. it breaks each letter into eight switches, on or off, and then it puts them in order. sorting is how a machine understands: compare, exchange, displace, again, until meaning is flattened into sequence.</p>
+  <p>this work keeps what the order discards. every step becomes a slice. every exchange, a turn. every comparison, a mark where two letters met and one was made to yield. what rises is not the answer but the body of the labour.</p>
+  <p class="after">after canova, who drew marble out of plaster by measurement alone.</p>
+</section>
+<form id="bar" class="gone" autocomplete="off"><input id="in" maxlength="60" placeholder="give it your words" aria-label="Your words" spellcheck="false"><span id="caret" aria-hidden="true"></span></form>
 
 <style>
 #words{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:28px 44px;padding:0 24px;z-index:2;transition:top 1.2s cubic-bezier(.6,0,.2,1),transform 1.2s cubic-bezier(.6,0,.2,1)}
@@ -51,15 +65,25 @@ button,input{font:inherit;color:inherit}
 #words.settled .lt b{font-size:clamp(18px,2.2vw,24px)}
 .bits{font:clamp(9px,1vw,12px)/1 "JetBrains Mono",monospace;letter-spacing:.06em;color:#fff;height:1em;white-space:nowrap}
 #words.settled .bits{display:none}#words.settled .word{gap:2px}#words.settled{gap:8px 18px}
+#words.settled .lt b{color:#6d6d6d}
+#seq{position:fixed;left:0;right:0;top:104px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px;padding:0 20px;z-index:2;transition:opacity .6s}
+#seq i{font:400 clamp(20px,2.6vw,30px)/1.25 "Courier Prime",ui-monospace,monospace;font-style:normal;width:1ch;text-align:center;padding:0 3px;box-sizing:content-box}
+#seq i.c{background:#fff;color:#000}
+#seq i.s{background:#fff;color:#000;transform:translateY(-4px)}
+#seq i.w{outline:1px solid #fff}
+#seq.done i{animation:settle .9s ease both}
+@keyframes settle{0%{opacity:.2}100%{opacity:1}}
 .fly{position:fixed;z-index:2;font:12px/1 "JetBrains Mono",monospace;letter-spacing:.06em;white-space:nowrap;pointer-events:none;
   transition:transform 1.3s cubic-bezier(.55,0,.25,1),opacity .5s 1.1s}
 </style>
 <div id="words" aria-live="polite"></div>
+<div id="seq" class="gone" aria-label="Your letters being sorted"></div>
 
 <style>
 #end{position:fixed;left:0;right:0;bottom:28px;text-align:center;z-index:3;transition:opacity .6s;padding:0 20px}
 #end .name{font:700 22px "Courier Prime",ui-monospace,monospace}
-#end .why{color:var(--mute);font-size:14px;margin:2px 0 12px}
+#end .why{color:var(--mute);font-size:14px;margin:2px 0 6px}
+#end .coda{font:15px "Courier Prime",ui-monospace,monospace;color:#e8e8e8;margin:0 0 12px}
 #end nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
 #end button{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:10px 2px;text-decoration:underline;text-underline-offset:4px}
 #end button:hover{color:#fff}
@@ -69,7 +93,8 @@ button,input{font:inherit;color:inherit}
 <div id="end" class="gone">
   <div class="name" id="ename"></div>
   <div class="why" id="ewhy"></div>
-  <nav><button id="bhow">how it was made</button><button id="bstl">save for 3D print</button><button id="bcopy">copy for Blender</button><button id="bnew">new words</button></nav>
+  <p class="coda">legible to the machine. mute to you. the form remembers the rest.</p>
+  <nav><button id="bhow">how it was made</button><button id="bcopy">download cast file</button><button id="bstl">download for 3D print</button><button id="bnew">new words</button></nav>
 </div>
 
 <style>
@@ -92,6 +117,74 @@ button,input{font:inherit;color:inherit}
   <p id="msg" aria-live="polite"></p>
 </aside>
 
+<script>
+/* ---------- the field: the machine's view of language. glitching binary that later becomes yours ---------- */
+{
+const cv=document.getElementById('field'),cx=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,dpr=1,cell=14,cw=8.4,cols=0,rows=0,grid=[],sp=[],lum=[],tears=[],inv=[],src=null,si=0,a=1,ta=1,burst=0,last=0;
+let mx=-9999,my=-9999,ex=-9999,ey=-9999,stir=0;const RAD=130;
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;stir=1});
+addEventListener('pointerleave',()=>{mx=my=-9999});
+document.addEventListener('mouseleave',()=>{mx=my=-9999});
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+  cell=W<600?12:14;cx.font=`${cell}px "JetBrains Mono",ui-monospace,monospace`;cw=cx.measureText('0').width||cell*.6;
+  cols=Math.ceil(W/cw)+8;rows=Math.ceil(H/cell)+1;
+  grid=[...Array(rows)].map(()=>[...Array(cols)].map(()=>Math.random()<.5?'0':'1'));
+  sp=[...Array(rows)].map(()=>Math.random()<.35?(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3)):0);
+  lum=[...Array(rows)].map(()=>.16+Math.random()*.34);tears=new Array(rows).fill(0);inv=new Array(rows).fill(0)}
+function bit(){if(src){const b=src[si%src.length];si++;return b}return Math.random()<.5?'0':'1'}
+function tick(){
+  const flips=Math.floor(cols*rows*(src?.05:.03)*(1+burst*4));
+  for(let k=0;k<flips;k++){grid[Math.floor(Math.random()*rows)][Math.floor(Math.random()*cols)]=bit()}
+  for(let r=0;r<rows;r++){if(sp[r]&&Math.random()<.5){const row=grid[r];if(sp[r]>0){row.pop();row.unshift(bit())}else{row.shift();row.push(bit())}}
+    if(tears[r])tears[r]*=Math.random()<.4?0:1;if(inv[r]>0)inv[r]--}
+  if(!calm&&Math.random()<.10+burst*.6){const r0=Math.floor(Math.random()*rows),h=1+Math.floor(Math.random()*(burst?10:5)),dx=(Math.random()<.5?-1:1)*(8+Math.random()*(burst?220:70));
+    for(let r=r0;r<Math.min(rows,r0+h);r++){tears[r]=dx;if(Math.random()<.18+burst*.3)inv[r]=1+Math.floor(Math.random()*4)}}
+  if(!calm&&Math.random()<.015){const r=Math.floor(Math.random()*rows),c=Math.floor(Math.random()*(cols-24)),pat=Math.random()<.5?'01':'0011';   // a brief order in the noise
+    for(let k=0;k<24;k++)grid[r][c+k]=pat[k%pat.length]}
+  if(stir>.05&&ex>-999){const r0=Math.max(0,Math.floor((ey-RAD)/cell)),r1=Math.min(rows-1,Math.ceil((ey+RAD)/cell));   // the cursor unsettles what it passes
+    for(let r=r0;r<=r1;r++)for(let k=0;k<6;k++){const c=Math.floor((ex-RAD+Math.random()*RAD*2)/cw)+4;if(c>=0&&c<cols)grid[r][c]=bit()}}
+  stir*=.9;burst=Math.max(0,burst-.06)}
+function draw(now){requestAnimationFrame(draw);
+  if(now-last<(calm?400:55))return;last=now;tick();a+=(ta-a)*.08;
+  cx.clearRect(0,0,W,H);if(a<.01)return;
+  cx.textBaseline='top';
+  ex+=(mx-ex)*.35;ey+=(my-ey)*.35;if(mx<-999){ex=ey=-9999}
+  for(let r=0;r<rows;r++){const y=r*cell,x=-cw*4+(tears[r]||0),row=grid[r],near=Math.abs(y+cell/2-ey)<RAD;
+    if(inv[r]&&!near){cx.fillStyle=`rgba(255,255,255,${.85*a})`;cx.fillRect(0,y,W,cell);cx.fillStyle='#000';cx.fillText(row.join(''),x,y);continue}
+    const al=(inv[r]?.6:lum[r])*a;cx.fillStyle=`rgba(255,255,255,${al})`;
+    if(!near){cx.fillText(row.join(''),x,y);continue}
+    // dispersal: characters near the cursor are pushed away and thin out
+    const c0=Math.max(0,Math.floor((ex-RAD-x)/cw)),c1=Math.min(cols,Math.ceil((ex+RAD-x)/cw));
+    if(c0>0)cx.fillText(row.slice(0,c0).join(''),x,y);
+    if(c1<cols)cx.fillText(row.slice(c1).join(''),x+c1*cw,y);
+    for(let c=c0;c<c1;c++){const px=x+c*cw,dx=px+cw/2-ex,dy=y+cell/2-ey,d=Math.hypot(dx,dy)||1;
+      if(d>=RAD){cx.fillText(row[c],px,y);continue}
+      const k=1-d/RAD,push=k*k*70;cx.globalAlpha=Math.max(0,d/RAD-.08);
+      cx.fillText(row[c],px+dx/d*push,y+dy/d*push);cx.globalAlpha=1}}
+  if(burst>.3){cx.fillStyle=`rgba(255,255,255,${burst*.08})`;cx.fillRect(0,0,W,H)}}
+addEventListener('resize',size);size();requestAnimationFrame(draw);
+if(document.fonts)document.fonts.ready.then(size);
+window.field={
+  take(bits){src=bits;si=0;burst=1;lum=lum.map(()=>.35+Math.random()*.4);setTimeout(()=>{ta=.13},900)},   // your binary floods the field, then recedes
+  release(){src=null;burst=.5;ta=.07;lum=lum.map(()=>.16+Math.random()*.34)},
+  dissolve(){burst=.9;setTimeout(()=>{ta=.07},350)}
+};
+/* the sequence: binary alone -> it dissolves -> the statement and the bar arrive -> touching the bar clears the statement */
+const intro=document.getElementById('intro'),bar=document.getElementById('bar'),inp=document.getElementById('in');
+let phase='field';
+function toRead(){if(phase!=='field')return;phase='read';window.field.dissolve();
+  setTimeout(()=>{intro.classList.remove('gone');bar.classList.remove('gone')},900)}
+const auto=setTimeout(toRead,calm?1500:4200);
+addEventListener('pointerdown',()=>{if(phase==='field'){clearTimeout(auto);toRead()}});
+addEventListener('keydown',e=>{if(phase==='field'){clearTimeout(auto);toRead();return}
+  if(phase==='read'&&e.key.length===1&&document.activeElement!==inp&&!bar.classList.contains('gone')){inp.focus()}});
+inp.addEventListener('focus',()=>{if(phase!=='make'){phase='type';intro.classList.add('gone')}});
+inp.addEventListener('blur',()=>{if(phase==='type'&&!inp.value.trim()&&!bar.classList.contains('gone')){phase='read';intro.classList.remove('gone')}});
+window.canovaPhase=v=>{phase=v};
+}
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -171,9 +264,9 @@ function sculpture(t){
   return grp}
 
 /* ---------- scene: black studio, one white form, no plinth ---------- */
-const stage=$('stage'),R3=new THREE.WebGLRenderer({antialias:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));
+const stage=$('stage'),R3=new THREE.WebGLRenderer({antialias:true,alpha:true});R3.setPixelRatio(Math.min(devicePixelRatio,2));
 R3.toneMapping=THREE.ACESFilmicToneMapping;stage.appendChild(R3.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('#000');
+const scene=new THREE.Scene();scene.background=null;R3.setClearColor(0x000000,0);
 scene.environment=new THREE.PMREMGenerator(R3).fromScene(new RoomEnvironment(),.04).texture;
 const cam=new THREE.PerspectiveCamera(30,1,.1,200),ctl=new OrbitControls(cam,R3.domElement);ctl.enableDamping=true;ctl.enablePan=false;ctl.autoRotateSpeed=.5;
 const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.18});
@@ -182,7 +275,7 @@ const key=new THREE.DirectionalLight('#fff',4.2);key.position.set(-8,6,3);scene.
 const rim=new THREE.DirectionalLight('#fff',3.2);rim.position.set(7,4,-5);scene.add(rim);scene.add(new THREE.AmbientLight('#fff',.03));
 let piece=null;
 function frame(H){const h=Math.max(H,2.4)+.6,vf=THREE.MathUtils.degToRad(cam.fov)/2,hf=Math.atan(Math.tan(vf)*cam.aspect),
-  d=Math.max(h*.72/Math.tan(vf),3.4/Math.tan(hf),7);ctl.target.set(0,h*.46,0);cam.position.set(0,h*.62,d)}
+  d=Math.max(h*1.02/Math.tan(vf),3.6/Math.tan(hf),8);ctl.target.set(0,h*.47,0);cam.position.set(0,h*.6,d)}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();frame(piece?piece.userData.H:3)}
 const ro=new ResizeObserver(resize);ro.observe(stage);
 
@@ -199,12 +292,13 @@ $('in').addEventListener('blur',()=>$('caret').style.opacity='0');$('in').addEve
 async function make(words){
   const my=++run;words=words.map(w=>w.toLowerCase().replace(/[^\p{L}\p{N}'-]/gu,'')).filter(Boolean).slice(0,8);if(!words.length)return;
   let count=0;words=words.map(w=>{const s=w.slice(0,Math.max(0,40-count));count+=s.length;return s}).filter(Boolean);
-  $('bar').classList.add('gone');$('in').blur();$('end').classList.add('gone');$('cap').classList.add('gone');$('how').classList.remove('open');
+  window.canovaPhase&&window.canovaPhase('make');$('bar').classList.add('gone');$('intro').classList.add('gone');$('mark').classList.remove('gone');$('seq').classList.add('gone');$('seq').classList.remove('done');$('in').blur();$('end').classList.add('gone');$('cap').classList.add('gone');$('how').classList.remove('open');
   if(piece){scene.remove(piece);piece.traverse(o=>o.geometry&&o.geometry.dispose());piece=null}
   const W=$('words');W.classList.remove('settled');
   W.innerHTML=words.map(w=>`<div class="word">${[...w].map(ch=>`<span class="lt"><b>${esc(ch)}</b><span class="bits"></span></span>`).join('')}</div>`).join('');
   const letters=words.flatMap(w=>[...w]),bitEls=[...W.querySelectorAll('.bits')];
   const values=letters.map(ch=>enc.encode(ch)[0]),bitStr=values.map(v=>v.toString(2).padStart(8,'0'));
+  window.field&&window.field.take(bitStr.join(''));
   await sleep(700);if(my!==run)return;
   // 1. each letter becomes its eight switches
   const per=Math.max(25,Math.min(90,1400/letters.length));
@@ -229,39 +323,49 @@ async function make(words){
   await sleep(1300+flies.length*25);flies.forEach(f=>f.remove());if(my!==run)return;
   // 4. grow
   piece.userData.show(1);acc=0;growing=true;ctl.autoRotate=true;$('cap').classList.remove('gone');
+  drawSeq();$('seq').classList.remove('gone');
 }
+/* your letters, sorted live in step with the form: what the algorithm does to them is what the form records */
+function drawSeq(){const u=piece.userData,f=u.t.frames[u.shown-1],L=u.t.labels,ch=v=>esc(L[u.t.input.indexOf(v)]);
+  const cls=i=>(i===f.i||i===f.j)?({compare:'c',swap:'s',write:'w'}[f.op]||''):'';
+  $('seq').innerHTML=f.state.map((v,i)=>`<i class="${cls(i)}">${ch(v)}</i>`).join('')}
 function caption(){const u=piece.userData,f=u.t.frames[u.shown-1],L=u.t.labels,lab=i=>esc(L[u.t.input.indexOf(f.state[i])]);
   $('cap').innerHTML=f.op==='compare'?(f.j==null?`step ${u.shown-1} · reading a bit of ${lab(f.i)}`:`step ${u.shown-1} · comparing ${lab(f.i)} and ${lab(f.j)}`):
     f.op==='swap'?`step ${u.shown-1} · swapping ${lab(f.i)} and ${lab(f.j)}`:f.op==='write'?`step ${u.shown-1} · moving ${lab(f.i)}`:''}
-function done(){$('cap').classList.add('gone');$('ename').textContent=NAMES[info.algo];$('ewhy').textContent=`chosen because ${info.why} · ${cur.frames.length-1} steps`;
+function done(){$('cap').classList.add('gone');$('seq').innerHTML=cur.frames[cur.frames.length-1].state.map(v=>`<i>${esc(info.letters[info.values.indexOf(v)])}</i>`).join('');$('seq').classList.add('done');$('ename').textContent=NAMES[info.algo];$('ewhy').textContent=`chosen because ${info.why} · ${cur.frames.length-1} steps`;
   $('end').classList.remove('gone');explain()}
 function explain(){const c=cur.counts,i=info,p=x=>Math.round(x*100)+'%',deg=Math.round(c.swap*S.twist*180/Math.PI);
   const row=(k,v)=>`<div class="r"><span>${k}</span><span>${v}</span></div>`;
   $('hbody').innerHTML=`
   <h3>words → numbers</h3>${row(esc(i.letters[0]),`${i.bitStr[0]} = ${i.values[0]}`)}${row('letters',i.letters.length)}
-  <h3>numbers → algorithm</h3>${row('in order',p(i.m.order))}${row('repeats',p(i.m.repeats))}${row('length',i.m.length)}${row('→',`<b>${NAMES[i.algo]}</b>`)}
+  ${row('in order',esc(cur.frames[cur.frames.length-1].state.map(v=>i.letters[i.values.indexOf(v)]).join('')))}
+  <h3>numbers → algorithm</h3>${row('already sorted',p(i.m.order))}${row('repeats',p(i.m.repeats))}${row('length',i.m.length)}${row('→',`<b>${NAMES[i.algo]}</b>`)}
   <h3>algorithm → form</h3>${row('steps',`${cur.frames.length-1} → height`)}${row('swaps',`${c.swap} → ${deg}° twist`)}${row(i.algo==='radix'?'bit reads':'compares',`${c.compare} → ridges`)}${c.write?row('moves',`${c.write} → notches`):''}`}
 let last=performance.now();
 function loop(now){const dt=Math.min(.1,(now-last)/1000);last=now;
-  if(growing&&piece){const u=piece.userData;acc+=dt*Math.max(14,u.L/8);const k=Math.min(u.L,1+acc);if(Math.floor(k)!==u.shown){u.show(k);caption()}if(u.shown>=u.L){growing=false;done()}}
+  if(growing&&piece){const u=piece.userData;acc+=dt*Math.max(14,u.L/8);const k=Math.min(u.L,1+acc);if(Math.floor(k)!==u.shown){u.show(k);caption();drawSeq()}if(u.shown>=u.L){growing=false;done()}}
   ctl.update();R3.render(scene,cam);requestAnimationFrame(loop)}
 
 /* ---------- after ---------- */
 function reset(){run++;growing=false;$('end').classList.add('gone');$('cap').classList.add('gone');$('how').classList.remove('open');$('words').innerHTML='';
-  if(piece){scene.remove(piece);piece=null}$('bar').classList.remove('gone');$('in').value='';$('in').focus()}
+  $('seq').classList.add('gone');$('mark').classList.add('gone');window.field&&window.field.release();
+  if(piece){scene.remove(piece);piece=null}window.canovaPhase&&window.canovaPhase('type');$('bar').classList.remove('gone');$('in').value='';$('in').focus()}
 $('bnew').onclick=reset;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('how').classList.contains('open'))$('how').classList.remove('open');else if(!$('end').classList.contains('gone'))reset()}});
 $('bhow').onclick=()=>$('how').classList.add('open');$('hx').onclick=()=>$('how').classList.remove('open');
 const say=t=>{$('how').classList.add('open');$('msg').textContent=t};
-$('bcopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur));say('Copied. Paste it into a new .json file and build it with blender/build_sculpture.py.')}catch(e){say('Copying was blocked by this browser.')}};
 let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+function save(fn,blob,ok){if(DL)DL.save({filename:fn,data:blob}).then(ok).catch(()=>say('The download was declined.'));else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();ok()}}
+/* the cast file: every step the algorithm took on these words. Blender's build_sculpture.py casts it. */
+$('bcopy').onclick=()=>{if(!cur)return;save(`canova_${cur.words.join('-')}.json`,new Blob([JSON.stringify(cur)],{type:'application/json'}),
+  ()=>say('Cast file saved to your Downloads. In Blender: Scripting tab, open blender/build_sculpture.py, press Run Script. It finds this file and casts your form; press Space to watch it grow.'))};
 $('bstl').onclick=()=>{if(!piece)return;const u=piece.userData,P=u.geo.attributes.position.array,I=u.geo.index.array,n=(u.L-1)*u.M*2,s=120/(u.H+.01);
   const dv=new DataView(new ArrayBuffer(84+n*50));dv.setUint32(80,n,true);let o=84;
   for(let f=0;f<n;f++){o+=12;for(let v=0;v<3;v++){const i=I[f*3+v]*3;dv.setFloat32(o,P[i]*s,true);dv.setFloat32(o+4,-P[i+2]*s,true);dv.setFloat32(o+8,P[i+1]*s,true);o+=12}o+=2}
   const fn=`canova_${cur.words.join('-')}.stl`,blob=new Blob([dv],{type:'model/stl'}),ok=()=>say('Saved: 120 mm tall. Close the top in your slicer before printing.');
-  if(DL)DL.save({filename:fn,data:blob}).then(ok).catch(()=>say('The download was declined.'));else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click();ok()}};
+  save(fn,blob,ok)};
 
-resize();$('in').focus();requestAnimationFrame(loop);
+resize();requestAnimationFrame(loop);
 try{const q=new URLSearchParams(location.search).get('words');if(q)make(q.split(/[ ,]+/))}catch(e){}
 }
 </script>

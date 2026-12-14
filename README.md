@@ -40,10 +40,12 @@ traces/  renders/              examples
 USER_TEST.md                   test script
 ```
 
-## Blender
-- **In the app:** open the Scripting tab, open `blender/build_sculpture.py`, set `TRACE_PATH` at the bottom to a file in `traces/`, then Run Script. Press F12 to render.
-- **From a terminal:** `blender --background --python blender/build_sculpture.py -- traces/quick_random24_s7.json --render out.png`
-- **With your own words:** run `python python/choose.py calm ocean bold`, or press "copy for Blender" in the page and save it as a `.json` file.
+## Blender: casting a visitor's form
+1. On the site, press **download cast file**. A file like `canova_calm-ocean-bold.json` lands in your Downloads. It's the record of every step the algorithm took on those words.
+2. In Blender: **Scripting** tab → **Open** → `blender/build_sculpture.py` → **Run Script** (▶). It finds your newest cast file automatically and builds the form with lights and camera.
+3. Press **Space** to watch it grow, step by step, as the algorithm sorted. **F12** renders a still; **Ctrl+F12** renders the animation as a video next to your .blend.
+
+To pick a specific file, paste its full path into `TRACE_PATH` at the bottom of the script. `renders/animation_calm-ocean-bold.blend` is a ready-made example: open it and press Space.
 
 ## Put it online with GitHub Pages
 New repository → upload this folder's contents → Settings → Pages → Branch: `main` / root → Save. The page appears at `https://mariikins.github.io/algorithm_canova/`.

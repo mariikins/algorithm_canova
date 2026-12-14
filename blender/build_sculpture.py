@@ -146,7 +146,7 @@ def marble_material():
     return mat
 
 
-def setup_stage(height):
+def setup_stage(height, fit=False):
     scene = bpy.context.scene
     # plinth
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=2.6, depth=0.35, location=(0, 0, -0.175))
@@ -158,7 +158,7 @@ def setup_stage(height):
     # floor
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.35))
     bpy.context.active_object.is_shadow_catcher = True   # floor only shows shadows
-    scene.render.film_transparent = True                 # background added in make_series.py
+    scene.render.film_transparent = not fit              # series: background added in make_series.py
     # lights: soft key, pink rim
     bpy.ops.object.light_add(type="AREA", location=(4, -4, 7))
     key = bpy.context.active_object; key.data.energy = 1400; key.data.size = 4
@@ -172,7 +172,11 @@ def setup_stage(height):
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.02, 0.02, 0.025, 1)
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     # fixed camera so every piece in the series is at the same scale
-    bpy.ops.object.camera_add(location=(0, -34, 7.4))
+    if fit:   # a single piece: frame it close
+        d = max(height * 2.6, 12.0)
+        bpy.ops.object.camera_add(location=(0, -d, height * 0.55 + 1.2))
+    else:     # the series: one fixed camera so every piece is at the same scale
+        bpy.ops.object.camera_add(location=(0, -34, 7.4))
     cam = bpy.context.active_object
     cam.rotation_euler = (math.radians(87.5), 0, 0)
     cam.data.lens = 58
@@ -187,7 +191,7 @@ def clear_scene():
             coll.remove(block)
 
 
-def build(trace_path, render=None, samples=48, res=(1080, 1350), stage=True):
+def build(trace_path, render=None, samples=48, res=(1080, 1350), stage=True, animate=False, fit=False):
     with open(trace_path) as f:
         trace = json.load(f)
     if stage:
@@ -196,7 +200,9 @@ def build(trace_path, render=None, samples=48, res=(1080, 1350), stage=True):
     ob = build_mesh(rings, f"Canova_{trace['algorithm']}")
     ob.data.materials.append(marble_material())
     if stage:
-        setup_stage(height)
+        setup_stage(height, fit=fit)
+    if animate:
+        add_animation(ob, len(trace["frames"]))
     if render:
         sc = bpy.context.scene
         sc.render.engine = "CYCLES"
@@ -211,14 +217,59 @@ def build(trace_path, render=None, samples=48, res=(1080, 1350), stage=True):
     return ob
 
 
-# ---- Running from Blender's Scripting tab (no terminal)? Set this and press Run Script.
-TRACE_PATH = ""   # e.g. "/Users/mari/algorithms_canova/traces/vibe_calm-ocean-bold.json"
+def add_animation(ob, steps, fps=30):
+    """The form grows slice by slice in the order the algorithm took its steps, while turning slowly.
+    Uses Blender's Build modifier: faces appear in the order they were made, bottom (step 1) to top (last step)."""
+    scene = bpy.context.scene
+    grow = max(120, min(360, steps))          # 4-12 seconds of growth
+    hold = 90                                 # 3 seconds to look at the finished form
+    b = ob.modifiers.new("grow", "BUILD")
+    b.frame_start, b.frame_duration = 1, grow
+    ob.modifiers.move(ob.modifiers.find("grow"), 0)   # growth happens before smoothing
+    scene.render.fps = fps
+    scene.frame_start, scene.frame_end = 1, grow + hold
+    prefs = bpy.context.preferences.edit
+    old = prefs.keyframe_new_interpolation_type
+    prefs.keyframe_new_interpolation_type = "LINEAR"
+    ob.rotation_euler = (0, 0, 0); ob.keyframe_insert("rotation_euler", index=2, frame=1)
+    ob.rotation_euler = (0, 0, math.radians(120)); ob.keyframe_insert("rotation_euler", index=2, frame=grow + hold)
+    prefs.keyframe_new_interpolation_type = old
+    scene.frame_set(1)
+    # Render > Render Animation (Ctrl+F12) writes a video next to your .blend
+    try:
+        if hasattr(scene.render.image_settings, "media_type"):
+            scene.render.image_settings.media_type = "VIDEO"
+        scene.render.image_settings.file_format = "FFMPEG"
+        scene.render.ffmpeg.format = "MPEG4"
+        scene.render.ffmpeg.codec = "H264"
+        scene.render.filepath = "//canova_animation_"
+    except Exception as e:
+        print("video output not set:", e)
+
+
+def newest_cast_file():
+    """Find the most recent cast file: a canova_*.json in Downloads, or any .json in this project's traces/ folder."""
+    import glob
+    home = os.path.expanduser("~")
+    found = glob.glob(os.path.join(home, "Downloads", "canova_*.json"))
+    for base in (os.path.join(home, "Desktop", "algorithm_canova"), os.path.join(home, "Desktop", "algorithms_canova")):
+        found += glob.glob(os.path.join(base, "traces", "*.json"))
+    return max(found, key=os.path.getmtime) if found else None
+
+
+# ---- Running from Blender's Scripting tab: just press Run Script.
+# Leave TRACE_PATH empty to use your newest downloaded cast file, or paste a full path to choose one.
+TRACE_PATH = ""
+ANIMATE = True      # the form grows when you press Space
 
 if __name__ == "__main__" and not bpy.app.background and "--" not in sys.argv:
-    if TRACE_PATH:
-        build(TRACE_PATH)   # builds in the open scene; render with F12
+    path = TRACE_PATH or newest_cast_file()
+    if path:
+        print("Casting", path)
+        build(path, animate=ANIMATE, fit=True)
+        print("Done. Press Space to play, Ctrl+F12 to render the animation, F12 for a still.")
     else:
-        print("Set TRACE_PATH at the bottom of build_sculpture.py, then Run Script.")
+        print("No cast file found. Download one from the site (it lands in Downloads), or set TRACE_PATH.")
 elif __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     import argparse
@@ -227,7 +278,9 @@ elif __name__ == "__main__":
     ap.add_argument("--render")
     ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--blend", help="also save a .blend file")
+    ap.add_argument("--animate", action="store_true", help="the form grows over the timeline")
+    ap.add_argument("--fit", action="store_true", help="frame this one piece closely (instead of the series camera)")
     a = ap.parse_args(argv)
-    build(a.trace, a.render, a.samples)
+    build(a.trace, a.render, a.samples, animate=a.animate, fit=a.fit)
     if a.blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(a.blend))
